@@ -13,6 +13,7 @@ Keep your terminal and editor on `main` and watch the files an agent is editing 
   - `Unified` — classic diff
   - `Stacked` — the whole file before (top) and after (bottom), changed lines marked
   - `Current file` — the whole file as it is now
+  - In `Stacked` and `Current file` the file opens at its first change; the ↑ ↓ buttons (or `Alt+↑` / `Alt+↓`) move both sides to the previous or next change
   - `Preview` — rendered Markdown (for `.md` files)
 - Syntax highlighting, list or tree view (expand / collapse all), file search, an **Open** button that opens the file in your OS default app, and a folder button that shows it in your file explorer.
 

@@ -687,6 +687,22 @@ html.dark {
   font-style: italic;
 }
 
+.chnav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+.chnav .ibtn {
+  height: calc(var(--fs) * 1.8);
+}
+.chcount {
+  min-width: 4ch;
+  text-align: center;
+  color: var(--orca-muted-foreground);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
 .dright {
   margin-left: auto;
   display: inline-flex;

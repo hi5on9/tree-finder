@@ -100,6 +100,7 @@ const S = {
   dirShut: {}, // worktree id -> Set of folders closed while searching
   scroll: {}, // worktree id -> file box scrollTop
   diff: null, // { wtId, section, path, status, text, truncated, workingExists, error }
+  view: null, // { key, top: { before, after }, blk, at }: where the open file is scrolled to, kept across refreshes
   files: new Map(), // "wt|section|base|path|side" -> { status, text, truncated, missing, binary, error }
   hl: new Map(), // same key -> highlighted line chunks (or null)
   pickerOpen: false
@@ -142,6 +143,7 @@ const ICON = {
   chev: '<path d="m9 18 6-6-6-6"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   close: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  up: '<path d="m18 15-6-6-6 6"/>',
   panel: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
   list: '<path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/>',
   tree: '<path d="M21 12h-8"/><path d="M21 6H8"/><path d="M21 18h-8"/><path d="M3 6v4c0 1.1.9 2 2 2h3"/><path d="M3 10v6c0 1.1.9 2 2 2h3"/>',
@@ -360,6 +362,7 @@ function closeDiff() {
 
 async function openDiff(wtId, section, path, quiet) {
   const seq = ++diffSeq
+  if (!quiet) S.view = null // a file picked by hand starts at its first change
   if (!quiet || !S.diff) S.diff = { wtId, section, path, status: 'loading', text: '', truncated: false, workingExists: true, error: '', openError: '' }
   if (!quiet) render()
   ensureFiles()
@@ -439,6 +442,133 @@ function hunkMarks(diff) {
     } else if (line.indexOf('diff ') === 0) inHunk = false
   }
   return { before, after }
+}
+
+/**
+ * Where each change starts, 1-based: { o, n } is the first removed line before and the first added
+ * line after. A change with nothing on one side gets the line it sits in front of on that side.
+ */
+function changeStarts(diff) {
+  const out = []
+  let o = 0
+  let n = 0
+  let inHunk = false
+  let inRun = false
+  for (const line of diff.split('\n')) {
+    const m = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line)
+    if (m) {
+      o = Number(m[1])
+      n = Number(m[2])
+      inHunk = true
+      inRun = false
+      continue
+    }
+    if (!inHunk) continue
+    const c = line.charAt(0)
+    if (c === '+' || c === '-') {
+      if (!inRun) out.push({ o: Math.max(o, 1), n: Math.max(n, 1) })
+      inRun = true
+      if (c === '+') n++
+      else o++
+    } else if (c === ' ') {
+      o++
+      n++
+      inRun = false
+    } else if (line.indexOf('diff ') === 0) {
+      inHunk = false
+      inRun = false
+    }
+  }
+  return out
+}
+
+// ---- change navigation (Stacked, Current file) ----
+
+/** The open file's place in the preview; a different file starts fresh. */
+function viewOf(d) {
+  const key = d.wtId + '|' + d.section + '|' + d.path
+  if (!S.view || S.view.key !== key) S.view = { key, top: {}, blk: 0, at: -1 }
+  return S.view
+}
+
+/** Scroll position that puts change `i` a third of the way down the box. */
+function changeTop(box, side, starts, i) {
+  const c = starts[i]
+  if (!c) return 0
+  const line = side === 'before' ? c.o : c.n
+  return Math.max(0, (line - 1) * CODE_H - Math.round(box.clientHeight / 3))
+}
+
+function codeBoxes() {
+  return Array.from($('preview').querySelectorAll('.cbox[data-side]'))
+}
+
+/** Moves every code box to the previous (-1) or next (+1) change, from where the view is now. */
+function stepChange(dir) {
+  const d = S.diff
+  if (!d || d.status !== 'ok') return
+  const starts = changeStarts(d.text)
+  const boxes = codeBoxes()
+  if (starts.length === 0 || boxes.length === 0) return
+  const v = viewOf(d)
+  // The after side leads when both are shown.
+  const lead = boxes.find((b) => b.dataset.side === 'after') || boxes[0]
+  const side = lead.dataset.side
+  let i
+  if (lead.scrollTop === v.at) {
+    // Not scrolled since the last jump: go on from that change.
+    i = v.blk + dir
+  } else {
+    // Scrolled by hand: the first change below (or last above) the line at the third of the box.
+    const cur = Math.round((lead.scrollTop + Math.round(lead.clientHeight / 3)) / CODE_H) + 1
+    const lineOf = (c) => (side === 'before' ? c.o : c.n)
+    if (dir > 0) {
+      i = starts.findIndex((c) => lineOf(c) > cur)
+      if (i === -1) i = starts.length
+    } else {
+      i = -1
+      starts.forEach((c, k) => {
+        if (lineOf(c) < cur) i = k
+      })
+    }
+  }
+  if (i < 0 || i >= starts.length) {
+    toast(dir > 0 ? 'No more changes below' : 'No more changes above')
+    return
+  }
+  v.blk = i
+  for (const b of boxes) {
+    b.scrollTop = changeTop(b, b.dataset.side, starts, i)
+    v.top[b.dataset.side] = b.scrollTop
+  }
+  v.at = lead.scrollTop
+  const count = $('preview').querySelector('.chcount')
+  if (count) count.textContent = i + 1 + ' / ' + starts.length
+}
+
+/** Previous / next change buttons with "2 / 5" between them; null when there is nothing to step through. */
+function changeNav(d, mode) {
+  if (d.status !== 'ok' || (mode !== 'split' && mode !== 'current')) return null
+  const starts = changeStarts(d.text)
+  if (starts.length === 0) return null
+  const v = viewOf(d)
+  if (v.blk >= starts.length) v.blk = starts.length - 1
+  const nav = h('div', 'chnav')
+  const btn = (ic, label, dir) => {
+    const b = h('button', 'ibtn')
+    b.type = 'button'
+    b.title = label
+    b.setAttribute('aria-label', label)
+    b.append(icon(ic))
+    b.addEventListener('click', () => stepChange(dir))
+    return b
+  }
+  nav.append(
+    btn(ICON.up, 'Previous change (Alt+Up)', -1),
+    h('span', 'chcount', v.blk + 1 + ' / ' + starts.length),
+    btn(ICON.down, 'Next change (Alt+Down)', 1)
+  )
+  return nav
 }
 
 // ---- syntax highlighting ----
@@ -1025,7 +1155,10 @@ function diffSection() {
     render()
   })
   right.append(x)
-  bar.append(group(changeModes, 'Changes'), group(fileModes, 'File'), right)
+  bar.append(group(changeModes, 'Changes'), group(fileModes, 'File'))
+  const nav = changeNav(d, mode)
+  if (nav) bar.append(nav)
+  bar.append(right)
   sec.append(bar)
   if (d.openError) sec.append(h('div', 'warn', d.openError))
   const body = h('div', 'pbody')
@@ -1138,15 +1271,19 @@ function sideBox(title, side, marks, kind) {
     return wrap
   }
   const { plain, html } = fileLines(side, st.f)
-  wrap.append(codeBox(plain, html, marks, kind))
+  wrap.append(codeBox(plain, html, marks, kind, side))
   if (st.f.truncated) wrap.append(h('div', 'dnote', 'Only the first 5,000 lines are shown'))
   return wrap
 }
 
-/** Code view with line numbers, virtualized with a fixed row height, filling its container; long lines scroll sideways. */
-function codeBox(plain, html, marks, kind) {
+/**
+ * Code view with line numbers, virtualized with a fixed row height, filling its container; long lines
+ * scroll sideways. It opens where the file was left, or at the current change.
+ */
+function codeBox(plain, html, marks, kind, side) {
   const n = plain.length
   const box = h('div', 'cbox')
+  box.dataset.side = side
   const digits = String(n).length
   const line = (i) => {
     const r = h('div', 'cl' + (marks.has(i + 1) ? ' ' + kind : ''))
@@ -1179,6 +1316,7 @@ function codeBox(plain, html, marks, kind) {
   }
   let raf = 0
   box.addEventListener('scroll', () => {
+    if (S.diff) viewOf(S.diff).top[side] = box.scrollTop
     if (!raf)
       raf = requestAnimationFrame(() => {
         raf = 0
@@ -1186,7 +1324,21 @@ function codeBox(plain, html, marks, kind) {
       })
   })
   // The box fills its pane (CSS); repaint when the pane is resized.
-  ppending.push(paint)
+  ppending.push(() => {
+    const d = S.diff
+    if (d && d.status === 'ok') {
+      const v = viewOf(d)
+      const starts = changeStarts(d.text)
+      if (v.top[side] != null) {
+        box.scrollTop = v.top[side]
+      } else {
+        box.scrollTop = changeTop(box, side, starts, Math.min(v.blk, starts.length - 1))
+        v.top[side] = box.scrollTop
+        if (side === 'after' || v.at === -1) v.at = box.scrollTop
+      }
+    }
+    paint()
+  })
   presizers.push(() => {
     lo = -1
     paint()
@@ -1576,6 +1728,14 @@ function init() {
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return
     if (S.pickerOpen) setPicker(false)
+  })
+  // Alt+Up / Alt+Down: previous / next change in Stacked and Current file.
+  document.addEventListener('keydown', (e) => {
+    if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+    if (codeBoxes().length === 0) return
+    e.preventDefault()
+    stepChange(e.key === 'ArrowDown' ? 1 : -1)
   })
 }
 

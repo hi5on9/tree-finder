@@ -2,6 +2,13 @@
 
 All notable changes to Tree Finder. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.6.0] - 2026-12-14
+
+### Added
+- Stacked and Current file open at the file's first change, not at line 1.
+- Previous / next change buttons with a "2 / 5" count beside the view buttons (also `Alt+Up` / `Alt+Down`). In Stacked both sides move to the same change together; after scrolling by hand, the next change is found from where you are.
+- The preview keeps its scroll position when the panel refreshes by itself.
+
 ## [0.5.0] - 2026-12-10
 
 ### Changed

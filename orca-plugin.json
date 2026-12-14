@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "tree-finder",
   "name": "Tree Finder",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "See what changed in any worktree without switching to it: uncommitted files, commits against a base branch, diffs and file previews in one sidebar panel.",
   "author": {
     "name": "hi5on9",

@@ -4,6 +4,28 @@
   "name": "Tree Finder",
   "version": "0.5.0",
   "description": "See what changed in any worktree without switching to it: uncommitted files, commits against a base branch, diffs and file previews in one sidebar panel.",
+  "author": {
+    "name": "hi5on9",
+    "url": "https://github.com/hi5on9"
+  },
+  "repository": "https://github.com/hi5on9/tree-finder",
+  "license": "MIT",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "Tree Finder showing the fuzzy-search worktree: uncommitted and committed files in a tree on the left, a new test file in the preview on the right"
+  },
+  "screenshots": [
+    {
+      "path": "assets/cover.png",
+      "caption": "Any worktree's uncommitted files and commits against a base branch, previewed without switching to it",
+      "alt": "The file list of the fuzzy-search worktree in tree view, with a new test file open in Current file view"
+    },
+    {
+      "path": "assets/screenshot-stacked.png",
+      "caption": "Stacked: the whole file before and after, changed lines marked",
+      "alt": "panel.js before, a removed line in red, above panel.js after, two added lines in green"
+    }
+  ],
   "engines": {
     "orca": ">=1.4.248"
   },

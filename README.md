@@ -2,6 +2,8 @@
 
 **English** | [한국어](README.ko.md)
 
+![Tree Finder: a worktree's changed files on the left, a preview on the right](assets/cover.png)
+
 An Orca sidebar panel that shows what changed in **any worktree of the current project without switching to it**.
 Keep your terminal and editor on `main` and watch the files an agent is editing in another worktree.
 

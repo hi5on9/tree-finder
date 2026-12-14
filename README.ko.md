@@ -2,6 +2,8 @@
 
 [English](README.md) | **한국어**
 
+![Tree Finder: a worktree's changed files on the left, a preview on the right](assets/cover.png)
+
 Orca 오른쪽 사이드바 패널입니다. **워크트리를 옮기지 않고도** 같은 프로젝트의 다른 워크트리에서 무엇이 바뀌었는지 볼 수 있습니다.
 터미널과 편집기는 `main` 에 둔 채로, 에이전트가 다른 워크트리에서 고치고 있는 파일을 바로 확인하세요.
 

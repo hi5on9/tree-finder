@@ -100,7 +100,7 @@ const S = {
   dirShut: {}, // worktree id -> Set of folders closed while searching
   scroll: {}, // worktree id -> file box scrollTop
   diff: null, // { wtId, section, path, status, text, truncated, workingExists, error }
-  view: null, // { key, top: { before, after }, blk, at }: where the open file is scrolled to, kept across refreshes
+  place: null, // { key, top: { before, after }, blk, at }: where the open file is scrolled to, kept across refreshes
   files: new Map(), // "wt|section|base|path|side" -> { status, text, truncated, missing, binary, error }
   hl: new Map(), // same key -> highlighted line chunks (or null)
   pickerOpen: false
@@ -362,7 +362,7 @@ function closeDiff() {
 
 async function openDiff(wtId, section, path, quiet) {
   const seq = ++diffSeq
-  if (!quiet) S.view = null // a file picked by hand starts at its first change
+  if (!quiet) S.place = null // a file picked by hand starts at its first change
   if (!quiet || !S.diff) S.diff = { wtId, section, path, status: 'loading', text: '', truncated: false, workingExists: true, error: '', openError: '' }
   if (!quiet) render()
   ensureFiles()
@@ -487,8 +487,8 @@ function changeStarts(diff) {
 /** The open file's place in the preview; a different file starts fresh. */
 function viewOf(d) {
   const key = d.wtId + '|' + d.section + '|' + d.path
-  if (!S.view || S.view.key !== key) S.view = { key, top: {}, blk: 0, at: -1 }
-  return S.view
+  if (!S.place || S.place.key !== key) S.place = { key, top: {}, blk: 0, at: -1 }
+  return S.place
 }
 
 /** Scroll position that puts change `i` a third of the way down the box. */

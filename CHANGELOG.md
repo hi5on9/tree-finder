@@ -2,6 +2,11 @@
 
 All notable changes to Tree Finder. Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.6.1] - 2026-12-14
+
+### Fixed
+- In the tree view, opening a file flattened the file rows (folders kept their indent). The view setting and the preview position shared one name; the preview position now has its own.
+
 ## [0.6.0] - 2026-12-14
 
 ### Added

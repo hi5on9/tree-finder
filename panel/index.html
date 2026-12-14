@@ -1,0 +1,44 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body>
+    <div class="app">
+      <div class="top">
+        <div class="toolbar">
+          <button class="ibtn" id="btn-list" type="button" aria-controls="drawer"></button>
+          <div class="pickwrap" id="pickwrap">
+            <button class="title" id="btn-pick" type="button" aria-haspopup="listbox"></button>
+            <div class="popover" id="popover" hidden></div>
+          </div>
+          <button class="ibtn" id="btn-power" type="button"></button>
+          <button class="ibtn" id="btn-refresh" type="button" title="Refresh" aria-label="Refresh"></button>
+        </div>
+      </div>
+      <div class="split open" id="split">
+        <div class="drawer" id="drawer">
+          <div class="dcol">
+            <div class="dbase">
+              <label class="basewrap" title="Base branch for the committed section">
+                <span>Base:</span>
+                <select id="base" aria-label="Base branch"></select>
+              </label>
+            </div>
+            <div class="dhead">
+              <input id="search" class="search" type="text" placeholder="Search files" spellcheck="false" autocomplete="off" />
+              <button class="ibtn" id="btn-fold" type="button"></button>
+              <button class="ibtn" id="btn-view" type="button"></button>
+            </div>
+            <div class="pane" id="pane-top"><div id="content"></div></div>
+          </div>
+          <div class="divider" id="divider" role="separator" aria-orientation="vertical" aria-label="Resize file list" tabindex="0"></div>
+        </div>
+        <div class="pane-bottom" id="preview"></div>
+      </div>
+    </div>
+    <script type="module" src="panel.js"></script>
+  </body>
+</html>

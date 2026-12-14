@@ -1,0 +1,35 @@
+{
+  "manifestVersion": 2,
+  "id": "tree-finder",
+  "name": "Tree Finder",
+  "version": "0.5.0",
+  "description": "See what changed in any worktree without switching to it: uncommitted files, commits against a base branch, diffs and file previews in one sidebar panel.",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "tree-finder",
+        "title": "Tree Finder",
+        "icon": "layers",
+        "entry": "panel/index.html",
+        "ui": "html"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "agent:read"
+    }
+  ]
+}
